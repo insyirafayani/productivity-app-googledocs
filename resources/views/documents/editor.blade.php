@@ -10,9 +10,17 @@
                     class="text-3xl font-bold w-full mb-4 border rounded p-3"
                 />
 
-                <p id="status" class="mb-4 text-gray-500">
-                    Saved
-                </p>
+                <div class="flex justify-between mb-2">
+                    <p id="status" class="text-gray-500">
+                        Saved
+                    </p>
+
+                    <p id="online-users" class="text-green-600 font-semibold">
+                        Online: -
+                    </p>
+                </div>
+
+                <p id="typing-status" class="text-blue-500 mb-3 italic"></p>
 
                 <textarea
                     id="editor"
@@ -31,16 +39,40 @@
 const editor = document.getElementById('editor');
 const status = document.getElementById('status');
 const titleInput = document.getElementById('document-title');
+const onlineUsers = document.getElementById('online-users');
+const typingStatus = document.getElementById('typing-status');
 
 const socket = io("http://localhost:3001");
 const docId = "{{ $document->id }}";
 
 let timeout = null;
 let titleTimeout = null;
+let typingTimeout = null;
 let isRemoteUpdate = false;
 
 socket.on("connect", () => {
-    socket.emit("join-document", docId);
+    socket.emit("join-document", {
+        docId: docId,
+        username: "{{ auth()->user()->name }}"
+    });
+});
+
+socket.on("online-users", users => {
+    if (users.length === 0) {
+        onlineUsers.innerText = "Online: -";
+    } else {
+        onlineUsers.innerText = "Online: " + users.join(", ");
+    }
+});
+
+socket.on("user-typing", (username) => {
+    typingStatus.innerText = username + " is typing...";
+
+    clearTimeout(typingTimeout);
+
+    typingTimeout = setTimeout(() => {
+        typingStatus.innerText = "";
+    }, 2000);
 });
 
 socket.on("load-document", content => {
@@ -64,6 +96,8 @@ socket.on("receive-title", title => {
 });
 
 editor.addEventListener('input', function () {
+
+    socket.emit("typing", docId);
 
     if (!isRemoteUpdate) {
         socket.emit("send-changes", {

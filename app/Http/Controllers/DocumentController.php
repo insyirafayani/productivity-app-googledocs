@@ -31,6 +31,12 @@ class DocumentController extends Controller
         return view('documents.editor', compact('document'));
     }
 
+    public function shared($token)
+    {
+        $document = Document::where('share_token', $token)->firstOrFail();
+        return view('documents.editor', compact('document'));
+    }
+
     public function update(Request $request, $id)
     {
         $document = Document::findOrFail($id);

@@ -42,12 +42,18 @@
                                     </td>
 
                                     <td class="p-3 border">
-                                        <div class="flex gap-2">
+                                        <div class="flex gap-2 flex-wrap">
 
                                             <a href="{{ route('documents.show', $document->id) }}"
                                                class="bg-yellow-500 text-white px-3 py-1 rounded">
                                                 Edit
                                             </a>
+
+                                            <button
+                                                onclick="copyShareLink('{{ url('/shared/'.$document->share_token) }}')"
+                                                class="bg-green-600 text-white px-3 py-1 rounded">
+                                                Share
+                                            </button>
 
                                             <form action="{{ route('documents.destroy', $document->id) }}" method="POST">
                                                 @csrf
@@ -75,4 +81,11 @@
             </div>
         </div>
     </div>
+
+<script>
+function copyShareLink(link) {
+    navigator.clipboard.writeText(link);
+    alert("Share link copied:\n" + link);
+}
+</script>
 </x-app-layout>

@@ -8,6 +8,9 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+Route::get('/shared/{token}', [DocumentController::class, 'shared'])
+    ->name('documents.shared');
+
 Route::middleware(['auth'])->group(function () {
 
     Route::get('/dashboard', [DocumentController::class, 'index'])

@@ -17,20 +17,40 @@ const io = new Server(server, {
 
 let documents = {};
 let titles = {};
+let userRooms = {};
+let usernames = {};
+
+function emitOnlineUsers(docId) {
+    const socketIds = io.sockets.adapter.rooms.get(docId);
+
+    if (!socketIds) {
+        io.to(docId).emit("online-users", []);
+        return;
+    }
+
+    const onlineNames = [...socketIds]
+        .map(id => usernames[id])
+        .filter(Boolean);
+
+    io.to(docId).emit("online-users", onlineNames);
+}
 
 io.on("connection", (socket) => {
     console.log("User connected:", socket.id);
 
-    socket.on("join-document", (docId) => {
-        console.log("JOIN DOC:", docId);
-
+    socket.on("join-document", ({ docId, username }) => {
         socket.join(docId);
+
+        userRooms[socket.id] = docId;
+        usernames[socket.id] = username;
 
         if (!documents[docId]) documents[docId] = "";
         if (!titles[docId]) titles[docId] = "Untitled Document";
 
         socket.emit("load-document", documents[docId]);
         socket.emit("load-title", titles[docId]);
+
+        emitOnlineUsers(docId);
     });
 
     socket.on("send-changes", ({ docId, content }) => {
@@ -43,8 +63,22 @@ io.on("connection", (socket) => {
         socket.to(docId).emit("receive-title", title);
     });
 
+    socket.on("typing", (docId) => {
+        const username = usernames[socket.id] || "Someone";
+        socket.to(docId).emit("user-typing", username);
+    });
+
     socket.on("disconnect", () => {
-        console.log("User disconnected");
+        const docId = userRooms[socket.id];
+
+        delete usernames[socket.id];
+        delete userRooms[socket.id];
+
+        if (docId) {
+            setTimeout(() => {
+                emitOnlineUsers(docId);
+            }, 100);
+        }
     });
 });
 
