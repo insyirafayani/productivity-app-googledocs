@@ -30,4 +30,20 @@ class Document extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    public function histories()
+    {
+        return $this->hasMany(DocumentHistory::class);
+    }
+
+    public function comments()
+{
+    return $this->hasMany(Comment::class)->latest();
+}
+
+public function collaborators()
+{
+    return $this->belongsToMany(User::class);
+}
+
 }
